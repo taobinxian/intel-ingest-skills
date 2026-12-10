@@ -1,4 +1,5 @@
 import datetime as dt
+import io
 import json
 import os
 import subprocess
@@ -7,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 from urllib.request import Request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -69,6 +71,9 @@ class MigrationTests(unittest.TestCase):
         endpoint_data = {tikhub.SEARCH[platform][0]: data for platform, data in search_data.items()}
 
         def http(url, **kwargs):
+            agent = kwargs["headers"].get("User-Agent", "")
+            self.assertTrue(agent.startswith("intel-ingest-skills/"))
+            self.assertNotIn("Python-urllib", agent)
             endpoint = url.split("/api/v1/", 1)[1]
             if endpoint.endswith("get_user_info"):
                 return {"user_data": {"balance": 4, "free_credit": 1}}
@@ -86,6 +91,29 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(next(row for row in rows if row["platform"] == "YouTube")["metrics"]["view"], 1200)
         self.assertIn("4 USD", credit)
         self.assertTrue(all({"id", "url", "published_at", "summary", "score"} <= row.keys() for row in rows))
+
+    def test_tikhub_http_errors_omit_upstream_body_and_credentials(self):
+        cfg = {"token_env": "TEST_TIKHUB_TOKEN", "check_credit": True,
+               "queries": [{"platform": "douyin", "label": "Douyin", "keyword": "sample"}]}
+
+        def open_request(request, *, timeout):
+            agent = request.get_header("User-agent", "")
+            self.assertTrue(agent.startswith("intel-ingest-skills/"))
+            self.assertEqual(request.get_header("Authorization"), "Bearer fixture-token")
+            is_credit = request.full_url.endswith("get_user_info")
+            self.assertEqual(request.get_method(), "GET" if is_credit else "POST")
+            code = 503 if is_credit else 403
+            raise HTTPError(request.full_url, code, "fixture-token",
+                            {}, io.BytesIO(b"upstream body containing fixture-token"))
+
+        opener = Mock()
+        opener.open.side_effect = open_request
+        with patch.dict(os.environ, {"TEST_TIKHUB_TOKEN": "fixture-token"}), \
+                patch.object(http_client.urllib.request, "build_opener", return_value=opener):
+            items, success, failed, credit = tikhub.fetch(cfg, dt.datetime.now(dt.timezone.utc))
+
+        self.assertEqual((items, success, credit), ([], [], "未知"))
+        self.assertEqual(failed, ["Douyin: HTTP 403", "TikHub credit: HTTP 503"])
 
     def test_github_redirect_preserves_auth_only_on_exact_https_origin(self):
         source = Request("https://api.github.com/repos/example/old", headers={"Authorization": "Bearer fixture"})

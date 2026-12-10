@@ -591,7 +591,10 @@ def fetch(cfg, now, http=request_json):
     token = environment(cfg, "token_env", "TIKHUB_API_KEY")
     if not token:
         return [], [], ["TikHub: API credential missing"], "未知"
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "User-Agent": "intel-ingest-skills/1.0",
+    }
     items, ok, failed = [], [], []
     filters = cfg.get("filters", {})
     since = now - dt.timedelta(days=7)
