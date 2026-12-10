@@ -166,6 +166,33 @@ class MigrationTests(unittest.TestCase):
                 self.assertNotIn("HTTPS_PROXY", kwargs["env"])
                 self.assertNotIn("all_proxy", kwargs["env"])
 
+    def test_dingtalk_wait_delivery_receipts(self):
+        markdown = {
+            "conversationId": "conversation-fixture", "deliveryStatus": "delivered",
+            "idempotencyKey": "key-fixture", "openMessageId": "message-fixture",
+        }
+        attachment = {
+            "ok": True, "result": {"success": True, "result": {"openTaskId": "task-fixture"}},
+            "sendReceipt": {"openTaskId": "task-fixture"},
+        }
+        self.assertTrue(delivery.dingtalk_receipt(attachment))
+        self.assertTrue(delivery.dingtalk_receipt({"succeededCount": 1, "requestedCount": 1}))
+        self.assertFalse(delivery.dingtalk_receipt({**markdown, "data": {"deliveryStatus": "pending"}}))
+        for wrapper in (None, "data", "deliveryResult"):
+            scenarios = [
+                (markdown, True),
+                ({**markdown, "failedCount": 1}, False),
+                ({**markdown, "error": "delivery failed"}, False),
+                *[({**markdown, "deliveryStatus": status}, False)
+                  for status in ("failed", "timeout", "pending", "unknown")],
+            ]
+            for row, expected in scenarios:
+                with self.subTest(wrapper=wrapper, row=row):
+                    receipt = {wrapper: row} if wrapper else dict(row)
+                    if not expected:
+                        receipt["ok"] = True
+                    self.assertIs(delivery.dingtalk_receipt(receipt), expected)
+
     def test_feishu_actions_stop_before_next_heading(self):
         md = ("## 四、行动\n1. **验证试点报价方案**：[案例](https://example.org)\n"
               "- Short\n## 五、附录\n- This should be excluded\n")

@@ -28,17 +28,23 @@ def digest(value):
 def dingtalk_receipt(result):
     if not isinstance(result, dict) or result.get("success") is False or result.get("ok") is False:
         return False
+    delivered = False
     for row in (result, result.get("data"), result.get("deliveryResult")):
         if not isinstance(row, dict):
             continue
-        if row.get("failedCount") or row.get("failures") or row.get("unknownCount"):
+        if any(row.get(key) for key in (
+            "failedCount", "failures", "unknownCount", "error", "errors", "errorCode", "errorMessage",
+        )):
             return False
-        if str(row.get("status", "")).lower() in {"pending", "unknown", "failed", "partial", "timeout"}:
+        delivery_status = str(row.get("deliveryStatus", "")).lower()
+        statuses = {str(row.get("status", "")).lower(), delivery_status}
+        if statuses & {"pending", "unknown", "failed", "partial", "timeout"}:
             return False
+        delivered = delivered or delivery_status == "delivered"
         if "succeededCount" in row and (not row["succeededCount"] or
                                         row["succeededCount"] != row.get("requestedCount", 1)):
             return False
-    return (result.get("success") is True or result.get("ok") is True
+    return (delivered or result.get("success") is True or result.get("ok") is True
             or result.get("succeededCount") == result.get("requestedCount") == 1)
 
 
