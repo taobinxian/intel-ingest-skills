@@ -10,7 +10,6 @@ description: 配置驱动的多平台公域情报雷达（支持 TikHub 9 平台
 本技能将「采集/过滤/去重/投递」交给零依赖 CLI `intel-radar`，Agent 专注于读取 `candidates.json` 做高质量去水提炼与行动建议。
 - 本地私有配置目录：`${INTEL_INGEST_HOME:-~/.config/intel-ingest-skills}`（含 `.env` 与 `profiles/<name>.json`，严禁提交至代码仓库）。
 - 仓库脱敏示例模板：`profiles/*.example.json`（含 `fde`、`ai-monetization`、`github-ai-agent`、`client-industry`）。
-- 本引擎不包含任何个人社交账号收藏夹抓取（已彻底移除 `douyin-open-cli` 渠道）。
 
 ## 标准执行流（定时 Sidecar 与按需通用）
 
@@ -18,7 +17,7 @@ description: 配置驱动的多平台公域情报雷达（支持 TikHub 9 平台
 ```bash
 intel-radar --profile <profile-name-or-path> --fetch-only [--date YYYY-MM-DD]
 ```
-解析 stdout 输出的单对象 JSON，提取：
+解析 stdout 输出的单对象 JSON。若 `ok` 为 false，汇报渠道错误并结束本轮。提取：
 - `today`、`month`、`generated_at`、`candidates_path`、`kb_output_path`
 - `new_count`、`seen_recent_count`、`watchlist_count`
 - `tikhub_credit_text`、`platforms_ok`、`platforms_failed`
@@ -42,7 +41,7 @@ intel-radar --profile <profile-name-or-path> --fetch-only [--date YYYY-MM-DD]
 ```bash
 intel-radar --profile <profile-name-or-path> --deliver "<kb_output_path>" --date "<today>"
 ```
-- CLI 自动完成：钉钉私聊/群推送（清空代理直连、保留 `--ai-tag=true`、半角 `$` 自动清洗）、飞书推送（如启用）、从指定行动章节提取 1–2 条最小动作写入飞书待办（如启用，带防重），并更新 `seen_items.json`。
+- CLI 自动完成：钉钉私聊/群推送（清空代理直连、保留 `--ai-tag=true`、半角 `$` 自动清洗）、飞书推送（如启用）、从指定行动章节提取 1–2 条最小动作写入飞书待办（如启用，带防重）。至少启用一个通道且投递、待办均确认成功后更新 `seen_items.json`。
 - 校验模式可用 `--dry-run` 跳过真实外发与状态写入。
 - 解析 stdout JSON 回执，核对 `ok`、`delivered`、`dingtalk_delivered`、`feishu_delivered`、`feishu_todos`、`seen_updated`；任一失败须如实汇报，不得伪称成功。
 

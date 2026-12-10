@@ -6,7 +6,7 @@
 - **核心红线**：
   1. **零第三方 Python 依赖**：仅使用 Python 3.10+ 标准库（`json`, `urllib`, `subprocess`, `re`, `pathlib`, `argparse`, `dataclasses`, `concurrent.futures`, `shutil`, `datetime`, `base64`, `hashlib`, `unittest`），不依赖 PyYAML / requests 等第三方包。配置文件统一使用 **JSON**。
   2. **零硬编码个人隐私/路径/密钥**：仓库内严禁出现任何真实 API Key / Token / Cookie / 真实飞书群 ID / 真实钉钉 `openDingTalkId` / 硬编码 `/Users/<username>/...` 个人路径或主业敏感信息。所有个人运行参数通过环境变量（`.env`）和本机外部配置目录（默认 `~/.config/intel-ingest-skills/`，可用 `INTEL_INGEST_HOME` 覆盖）注入。
-  3. **已移除渠道**：**严禁包含 `douyin-open-cli` 个人收藏夹数据源**（明确弃用删除）。
+  3. **已移除渠道**：采集范围为公开数据源。
   4. **外部参考隔离**：所有产出的日报/整理稿/合并段落必须保留外部参考属性声明，严禁伪造数据或链接。
 
 ---
@@ -49,11 +49,7 @@ intel-ingest-skills/
 │   ├── scys-intel-sync/SKILL.md
 │   └── intel-kb-curator/SKILL.md
 └── tests/
-    ├── test_config_and_dedup.py
-    ├── test_tikhub_filtering.py
-    ├── test_github_agent.py
-    ├── test_delivery.py
-    └── test_curator.py
+    └── test_migration.py
 ```
 
 ---
@@ -70,7 +66,7 @@ intel-radar --profile <path-or-name> --validate
 ```
 - `--profile`：支持传绝对/相对 JSON 路径，或传短名称（如 `fde`，按 `$INTEL_INGEST_HOME/profiles/<name>.json` → `~/.config/intel-ingest-skills/profiles/<name>.json` 顺序解析）。
 - `--env-file`：可选显式 `.env` 文件；未传时按 `profile.env_files` 列表及 `~/.config/intel-ingest-skills/.env` 依次加载（**绝不覆盖已有环境变量**）。
-- `--dry-run`：不执行真实外部投递（不推钉钉/飞书、不写飞书待办、不写 `seen_items.json`），返回模拟回执以便验收。
+- `--dry-run`：不执行真实外部投递（不推钉钉/飞书、不写飞书待办、不写 `seen_items.json`），返回模拟回执以便验收。采集仍访问数据源，试跑候选写入 `raw_dir/dry-run/`。
 
 #### Profile JSON 统一 Schema
 ```json
@@ -139,6 +135,7 @@ intel-radar --profile <path-or-name> --validate
       "todos": {
         "enabled": false,
         "section_heading": "## 四、结合你当前底牌可直接借鉴的 1-2 个最小动作",
+        "owner_open_id_env": "FEISHU_TODO_OWNER_OPEN_ID",
         "due_days": 3,
         "max_items": 2
       }
@@ -180,7 +177,7 @@ intel-radar --profile <path-or-name> --validate
 3. 若启用 Feishu：
    - 获取 `tenant_access_token` 后向目标 `chat_id` 发送飞书卡片/消息并校验 `code == 0`；
    - 若启用 `feishu.todos.enabled`，解析报告指定章节（如第四章最小动作）提取 1–2 条行动项，按标题哈希与 `feishu_todos.json` 防重后调用飞书任务 API 写入（3 天后截止）。
-4. 若全部启用的投递通道成功（且非 `--dry-run`），将当日 `candidates.json` 中 `top_new_items` 的条目 ID 写入 `seen_items.json` 去重入库。
+4. 若至少一个投递通道已启用，且所有启用通道和待办均成功（正式投递），将当日 `candidates.json` 中 `top_new_items` 的条目 ID 写入 `seen_items.json` 去重入库。
 5. stdout 输出结构化 JSON 回执：
 ```json
 {
@@ -217,7 +214,7 @@ intel-curator --scan-inbox <inbox_dir> [--stale-days 14]
 - `--list-pending`：扫描 `profile.daily_dir` 下所有 `.md` 简报，剔除 `state/merged_reports.json` 已归并文件，返回：
   `{ "ok": true, "today": "...", "pending_count": N, "span": "start ~ end", "pending_files": [...], "kb_root": "...", "target_files": [...], "plan_output_path": "..." }`
 - `--apply-plan <plan.json>`：
-  - 校验 `plan.json` 结构：`{"weekly_summary": "...", "updates": [{"file": "...", "bullets": ["..."]}]}`，仅允许写入 `profile.target_files` 白名单内的文档（防路径穿越）；
+  - 校验 `plan.json` 结构：`{"weekly_summary": "...", "updates": [{"file": "...", "bullets": ["..."]}]}`，仅允许写入 `profile.target_files` 白名单内的文档（防路径穿越）；可选 `pending_files` 锁定列表返回的待归并范围；
   - 修改前自动将目标专题文档全量备份到 `backup_dir/<today>_<timestamp>/`；
   - 在每个目标文档的 `## 周度增量沉淀` 节下追加 `### <today> 周度整理`（幂等防重：若当天小节已存在则替换或跳过，不重复堆叠）；
   - 更新 `merged_reports.json`；若配置了钉钉/飞书通知则发送精简回执；
@@ -230,22 +227,18 @@ intel-curator --scan-inbox <inbox_dir> [--stale-days 14]
 
 ## 三、历史代码迁移参考与清理要求
 
-Codex 实现时请直接对照以下本机现役脚本提取已验证过的过滤逻辑、平台解析器和容错细节，**同时去除所有硬编码路径/凭证和 `douyin-open-cli` 逻辑**：
-
-1. **TikHub 9 平台采集与 FDE 过滤逻辑**：参考 `/Users/taobinxian/fde-daily-digest/fde_daily_digest.py`（1441 行）的 `parse_wechat` / `parse_xiaohongshu` / `parse_douyin` / `parse_bilibili` / `parse_weibo` / `parse_twitter` / `parse_reddit` / `parse_youtube` / `parse_tiktok`、信号打分与 TikHub 余额查询。
-2. **AI 变现采集、飞书推送与飞书待办逻辑**：参考 `/Users/taobinxian/.gemini/config/sidecars/daily-ai-monetization-digest/monetization_digest.py`（769 行）——**明确删除全部 `douyin-open-cli` 个人收藏夹相关代码与字段**，保留抖音/B站/YouTube/Reddit 采集、`SPAM_PATTERNS`、飞书单聊/群推和第四章最小动作写入飞书待办的逻辑。
-3. **GitHub AI Agent 搜索与 Watchlist 动态**：完整迁移 `/Users/taobinxian/.openclaw/workspace-techlead/scripts/ai_agent_github_digest.py`（含 `TOPIC_TERMS`、`KEYWORDS`、`ADVANTAGE_PATTERNS`、`recency_score`、README 摘要、黑名单过滤）与 `/Users/taobinxian/.openclaw/workspace-techlead/scripts/github_watchlist_report.py`（含 `tracking`/`watching` 近期 commits、open PRs、open issues）到 `src/intel_ingest/adapters/github_agent.py`，并将 `ai_agent_watchlist.json` 和 `ai_agent_github_blacklist.txt` 的内容沉淀进 `profiles/github-ai-agent.example.json`。
-   - **迁移验证通过后**：删除 `/Users/taobinxian/.openclaw/workspace-techlead/scripts/ai_agent_github_digest.py`（按用户明确指示清理）。
-4. **周度归并逻辑**：参考 `/Users/taobinxian/fde-daily-digest/fde_weekly_kb_merge.py`（499 行）泛化为 `src/intel_ingest/curator_cli.py`。
-5. **`install.sh`**：参考 `/Users/taobinxian/开发/gitRepo/agent-workflow-skills/install.sh`，除安装 4 个 Skill 到本地多端 Agent 目录（`~/.agents/skills`、`~/.codex/skills`、`~/.claude/skills`、`~/.cursor/skills`、`~/.gemini/antigravity/skills`）外，还支持将 `scripts/intel-radar` 和 `scripts/intel-curator` 软链到 `~/.local/bin/`（支持 `--dry-run`）。
+1. TikHub 迁移保留 FDE 九平台解析、信号评分与余额查询，并纳入 AI 变现公域搜索和引流过滤。
+2. GitHub 迁移保留公开仓搜索、README 摘要、近期活跃度、黑名单及 Watchlist 的近期提交、PR 与 Issue。
+3. 周度归并保留按专题白名单分发、写前备份和每日报告的归并状态。
+4. 安装程序以本机存在的 Agent 目录为目标，支持显式指定目录和预览安装。
 
 ---
 
 ## 四、验收标准
 
 1. **定向单测全绿**：`python3 -m unittest discover -s tests -v` 全部通过（Mock 网络请求与外部 CLI，覆盖配置展开、去重、TikHub 过滤/打分、GitHub 搜索+黑名单+Watchlist、钉钉 `$` 清洗与去代理参数、飞书待办解析、Curator 备份与路径白名单保护、Inbox 只读扫描）。
-2. **零 `douyin-open-cli` 残留**：仓库内 grep `douyin-open-cli`、`douyin_cli` 为 0 命中。
-3. **零隐私/密钥硬编码**：仓库内 grep `/Users/taobinxian`、`DGbvF3FG`、`oc_a9494caf`、`sk-`、`secret` 明文值为 0 命中。
+2. **采集范围**：示例 Profile 和适配器只启用公开搜索。
+3. **零隐私/密钥硬编码**：提交树内的凭据、收件人 ID 和个人绝对路径扫描为 0 命中。
 4. **CLI 实测**：
    - `scripts/intel-radar --profile profiles/fde.example.json --validate` 返回退出码 0；
    - `scripts/intel-radar --profile profiles/ai-monetization.example.json --validate` 返回退出码 0；
@@ -253,4 +246,4 @@ Codex 实现时请直接对照以下本机现役脚本提取已验证过的过�
    - `scripts/intel-radar --profile profiles/client-industry.example.json --validate` 返回退出码 0；
    - `scripts/intel-curator --profile profiles/fde-curator.example.json --list-pending`（配合临时测试目录）与 `--scan-inbox` 正常输出合法 JSON；
    - 使用 `github-ai-agent.example.json` 实际执行一次 `--fetch-only --dry-run`（或在线拉取验证）验证能拉到 GitHub 候选与 Watchlist。
-5. **OpenClaw 清理确认**：`/Users/taobinxian/.openclaw/workspace-techlead/scripts/ai_agent_github_digest.py` 已在迁移验证后删除。
+5. **OpenClaw 清理确认**：旧 GitHub 日报脚本在实际候选与 Watchlist 验证后清理。

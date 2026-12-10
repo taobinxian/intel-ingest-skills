@@ -1,0 +1,101 @@
+{
+  "name": "ai-monetization",
+  "display_name": "每日AI变现情报",
+  "timezone": "Asia/Shanghai",
+  "state_dir": "${INTEL_INGEST_HOME}/state/ai-monetization",
+  "raw_dir": "${INTEL_INGEST_HOME}/raw/ai-monetization",
+  "output_path_template": "${KB_ROOT}/00-收件区/{date}_每日AI变现情报.md",
+  "env_files": [
+    "${INTEL_INGEST_HOME}/.env"
+  ],
+  "adapters": {
+    "tikhub": {
+      "enabled": true,
+      "base_url": "https://api.tikhub.io",
+      "token_env": "TIKHUB_API_KEY",
+      "check_credit": true,
+      "queries": [
+        {
+          "platform": "douyin",
+          "label": "抖音(变现案例)",
+          "keyword": "AI变现 赚钱 案例",
+          "limit": 10,
+          "sort_type": "1"
+        },
+        {
+          "platform": "douyin",
+          "label": "抖音(接单与商业模式)",
+          "keyword": "AI接单 副业 商业模式 Skill",
+          "limit": 10
+        },
+        {
+          "platform": "bilibili",
+          "label": "B站(独立开发与接单)",
+          "keyword": "AI变现 接单 独立开发 赚钱",
+          "limit": 10,
+          "order": "click"
+        },
+        {
+          "platform": "youtube",
+          "label": "YouTube(海外变现)",
+          "keyword": "AI micro SaaS automation making money clients",
+          "limit": 10
+        },
+        {
+          "platform": "reddit",
+          "label": "Reddit(海外实盘)",
+          "keyword": "(\"making money\" OR \"paying clients\" OR \"MRR\") (\"AI agent\" OR \"AI automation\" OR \"micro SaaS\")",
+          "limit": 10
+        }
+      ],
+      "filters": {
+        "spam_patterns": [
+          "免费自取",
+          "下方链接自取",
+          "有手就会",
+          "资料自取",
+          "零基础AI掘金"
+        ],
+        "boost_terms": [
+          "回款",
+          "订单",
+          "付费",
+          "客户",
+          "mrr",
+          "revenue",
+          "paying client"
+        ],
+        "hype_penalty_terms": [
+          "速成班",
+          "免费领资料",
+          "comment \"",
+          "comment below",
+          "培训班",
+          "零基础速成",
+          "save a free spot",
+          "comment harvey",
+          "link in bio"
+        ]
+      },
+      "max_new_items": 30,
+      "max_seen_recent": 12
+    }
+  },
+  "delivery": {
+    "feishu": {
+      "enabled": true,
+      "app_id_env": "FEISHU_APP_ID",
+      "app_secret_env": "FEISHU_APP_SECRET",
+      "chat_id_env": "FEISHU_TARGET_CHAT_ID",
+      "open_id_env": "FEISHU_TARGET_OPEN_ID",
+      "title_template": "{date} 每日AI变现情报",
+      "todos": {
+        "enabled": true,
+        "owner_open_id_env": "FEISHU_TODO_OWNER_OPEN_ID",
+        "section_heading": "## 四、结合你当前底牌可直接借鉴的 1-2 个最小动作",
+        "due_days": 3,
+        "max_items": 2
+      }
+    }
+  }
+}

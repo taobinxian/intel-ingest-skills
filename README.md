@@ -13,6 +13,8 @@
 
 ## 安装与配置
 
+需要 Python 3.10+。启用钉钉投递时另需已登录的 `dws`。
+
 ```bash
 # 1. 安装 4 个 Skill 到本地 Agent 目录并软链 intel-radar / intel-curator 到 ~/.local/bin
 ./install.sh
@@ -22,7 +24,23 @@ mkdir -p ~/.config/intel-ingest-skills/profiles
 cp profiles/fde.example.json ~/.config/intel-ingest-skills/profiles/fde.json
 cp profiles/ai-monetization.example.json ~/.config/intel-ingest-skills/profiles/ai-monetization.json
 cp profiles/github-ai-agent.example.json ~/.config/intel-ingest-skills/profiles/github-ai-agent.json
+cp profiles/client-industry.example.json ~/.config/intel-ingest-skills/profiles/client-industry.json
+cp profiles/fde-curator.example.json ~/.config/intel-ingest-skills/profiles/fde-curator.json
 ```
+
+在本机私有 `.env` 里按启用的 Profile 设置 `TIKHUB_API_KEY` 或 `GITHUB_TOKEN`。GitHub 支持匿名拉取，使用完整搜索词集时建议配置令牌以减少限流。用 `KB_ROOT` 指定知识库根目录，用 `INTEL_INGEST_HOME` 指定 Profile 与运行状态目录。消息接收人与应用凭据对应的环境变量名见各 Profile 的 `delivery` 配置。
+
+```bash
+./install.sh --dry-run
+scripts/intel-radar --profile profiles/github-ai-agent.example.json --validate
+intel-radar --profile github-ai-agent --fetch-only --dry-run
+intel-curator --scan-inbox "${KB_ROOT}/00-收件区" --stale-days 14
+python3 -m unittest discover -s tests -v
+```
+
+Radar 的 `--fetch-only` 生成候选文件，Agent 按 `kb_output_path` 归档 Markdown 后，再用同一 Profile 和日期运行 `--deliver`。采集试跑仍会请求数据源，候选写入 `raw_dir/dry-run/`，可用返回的 `candidates_path` 查看。投递试跑只返回模拟回执。配置校验可离线运行。
+
+配置 Curator 后，先用 `--list-pending` 取得待归并简报与白名单。生成计划时可把返回的 `pending_files` 一并写入计划，锁定本次处理范围。用 `--apply-plan PLAN.json --dry-run` 预览新增与更新，然后执行实际归并。
 
 详细工程契约与 Profile Schema 见 [`docs/SPEC.md`](docs/SPEC.md)。
 

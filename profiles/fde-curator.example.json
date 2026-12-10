@@ -1,0 +1,19 @@
+{
+  "name": "fde-curator",
+  "display_name": "FDE 专题周度归并",
+  "timezone": "Asia/Shanghai",
+  "kb_root": "${KB_ROOT}/20-正式知识/05-副业与独立项目/FDE企业AI落地",
+  "daily_dir": "${KB_ROOT}/20-正式知识/05-副业与独立项目/FDE企业AI落地/每日简报",
+  "state_dir": "${INTEL_INGEST_HOME}/state/fde-curator",
+  "backup_dir": "${INTEL_INGEST_HOME}/kb_backups/fde-curator",
+  "target_files": [
+    "01-基础认知与行业背景.md",
+    "02-获客成单与商业定价.md",
+    "03-实施环节与交付闭环.md",
+    "04-落地节奏与试点推进.md",
+    "05-垂直行业落地案例.md",
+    "06-技术工具栈与可复用资产.md",
+    "07-踩坑复盘与反共识认知.md"
+  ],
+  "delivery": {}
+}

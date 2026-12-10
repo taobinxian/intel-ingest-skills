@@ -1,0 +1,224 @@
+{
+  "name": "fde",
+  "display_name": "企业AI落地与FDE公域情报",
+  "timezone": "Asia/Shanghai",
+  "state_dir": "${INTEL_INGEST_HOME}/state/fde",
+  "raw_dir": "${INTEL_INGEST_HOME}/raw/fde",
+  "output_path_template": "${KB_ROOT}/20-正式知识/05-副业与独立项目/FDE企业AI落地/每日简报/{month}/{date}_FDE公域情报.md",
+  "env_files": [
+    "${INTEL_INGEST_HOME}/.env"
+  ],
+  "adapters": {
+    "tikhub": {
+      "enabled": true,
+      "base_url": "https://api.tikhub.io",
+      "token_env": "TIKHUB_API_KEY",
+      "check_credit": true,
+      "queries": [
+        {
+          "platform": "wechat",
+          "label": "公众号(FDE)",
+          "keyword": "企业AI落地",
+          "limit": 10
+        },
+        {
+          "platform": "xiaohongshu",
+          "label": "小红书(FDE)",
+          "keyword": "AI FDE",
+          "limit": 10
+        },
+        {
+          "platform": "douyin",
+          "label": "抖音(企业交付)",
+          "keyword": "AI FDE 企业落地",
+          "limit": 10
+        },
+        {
+          "platform": "bilibili",
+          "label": "B站(FDE)",
+          "keyword": "AI FDE",
+          "limit": 10
+        },
+        {
+          "platform": "bilibili",
+          "label": "B站(企业交付)",
+          "keyword": "企业AI落地 接单 交付",
+          "limit": 10
+        },
+        {
+          "platform": "weibo",
+          "label": "微博(FDE)",
+          "keyword": "AI FDE 落地",
+          "limit": 10
+        },
+        {
+          "platform": "twitter",
+          "label": "X(海外服务)",
+          "keyword": "(\"Forward Deployed Engineer\" OR \"AI agency\" OR \"AI automation\") (client OR pricing OR pilot OR workflow OR MCP OR retainer OR ROI) -hiring",
+          "limit": 10
+        },
+        {
+          "platform": "reddit",
+          "label": "Reddit(海外实盘)",
+          "keyword": "(\"Forward Deployed Engineer\" OR \"AI agency\" OR \"AI consulting\") (client OR pricing OR pilot OR workflow OR retainer)",
+          "limit": 10
+        },
+        {
+          "platform": "youtube",
+          "label": "YouTube(FDE)",
+          "keyword": "AI automation agency client workflow FDE pricing",
+          "limit": 10
+        },
+        {
+          "platform": "tiktok",
+          "label": "TikTok(海外服务)",
+          "keyword": "AI agency client automation",
+          "limit": 10
+        }
+      ],
+      "filters": {
+        "ai_context_terms": [
+          "ai",
+          "大模型",
+          "agent",
+          "智能体",
+          "llm",
+          "企业",
+          "落地",
+          "palantir",
+          "openai",
+          "anthropic",
+          "交付",
+          "客户",
+          "saas",
+          "b2b",
+          "workflow",
+          "rag",
+          "mcp",
+          "claude",
+          "copilot",
+          "工程化",
+          "automation",
+          "agency",
+          "n8n",
+          "dify",
+          "coze"
+        ],
+        "negative_terms": [
+          "flat dark earth",
+          "glock",
+          "cerakote",
+          "holster",
+          "ar-15",
+          "pistol",
+          "rifle",
+          "firearm",
+          "full disk encryption",
+          "bitlocker",
+          "luks",
+          "filevault",
+          "finite difference"
+        ],
+        "blocked_subreddits": [
+          "r/aitrainingjobs",
+          "r/cscareerquestions",
+          "r/forhire",
+          "r/hiring",
+          "r/jobs",
+          "r/recruitinghell"
+        ],
+        "recruit_terms": [
+          "we're hiring",
+          "now hiring",
+          "apply now",
+          "job opening",
+          "get hired in 202",
+          "interview prep",
+          "leetcode",
+          "校招",
+          "春招",
+          "秋招",
+          "内推",
+          "简历模板",
+          "面试题",
+          "remote jobs posted",
+          "计算机找工作",
+          "学完即可就业",
+          "求职准备",
+          "七天让你从小白",
+          "七天带你从小白"
+        ],
+        "client_override_terms": [
+          "客户",
+          "报价",
+          "试点",
+          "回款",
+          "client",
+          "retainer",
+          "pricing",
+          "pilot"
+        ],
+        "boost_terms": [
+          "报价",
+          "客单价",
+          "回款",
+          "获客",
+          "成单",
+          "试点",
+          "验收",
+          "踩坑",
+          "工具栈",
+          "mcp",
+          "n8n",
+          "dify",
+          "coze",
+          "电商",
+          "外贸",
+          "财税",
+          "法务",
+          "制造",
+          "供应链",
+          "客服",
+          "shopify",
+          "stripe",
+          "retainer",
+          "pricing",
+          "client",
+          "pilot",
+          "$",
+          "k/mo",
+          "roi",
+          "交付",
+          "工作流"
+        ],
+        "hype_penalty_terms": [
+          "速成班",
+          "免费领资料",
+          "comment \"",
+          "comment below",
+          "培训班",
+          "零基础速成",
+          "save a free spot",
+          "comment harvey",
+          "link in bio"
+        ],
+        "require_regex_any": [
+          "(\\bfde\\b|forward[\\s\\-]?deployed|前线部署|驻场交付|驻场工程师|前置部署)",
+          "(ai\\s*交付|ai\\s*外包|接单|ai\\s*agency|ai\\s*consulting|ai\\s*automation|企业\\s*ai\\s*落地|客户试点|付费试点|工作流交付|定制\\s*agent|\\bretainer\\b|ai\\s*落地)"
+        ]
+      },
+      "max_new_items": 30,
+      "max_seen_recent": 12
+    }
+  },
+  "delivery": {
+    "dingtalk": {
+      "enabled": true,
+      "open_dingtalk_id_env": "DINGTALK_OPEN_ID",
+      "profile_env": "DWS_PROFILE",
+      "title_template": "{date} 企业AI落地/FDE副业情报",
+      "ai_tag": true,
+      "attach_file": false
+    }
+  }
+}

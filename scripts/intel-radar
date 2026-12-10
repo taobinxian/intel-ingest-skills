@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+script=$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).resolve())' "$0")
+repo=$(dirname -- "$(dirname -- "$script")")
+PYTHONPATH="$repo/src${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m intel_ingest.radar_cli "$@"

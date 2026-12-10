@@ -1,0 +1,51 @@
+{
+  "name": "client-industry",
+  "display_name": "客户行业与落地情报",
+  "timezone": "Asia/Shanghai",
+  "state_dir": "${INTEL_INGEST_HOME}/state/client-industry",
+  "raw_dir": "${INTEL_INGEST_HOME}/raw/client-industry",
+  "output_path_template": "${KB_ROOT}/00-收件区/{date}_客户行业情报.md",
+  "env_files": [
+    "${INTEL_INGEST_HOME}/.env"
+  ],
+  "adapters": {
+    "tikhub": {
+      "enabled": true,
+      "base_url": "https://api.tikhub.io",
+      "token_env": "TIKHUB_API_KEY",
+      "check_credit": true,
+      "queries": [
+        {
+          "platform": "wechat",
+          "label": "公众号(产业动态)",
+          "keyword": "工业制造 AI 质量检测 真实案例",
+          "limit": 10
+        },
+        {
+          "platform": "bilibili",
+          "label": "B站(产业案例)",
+          "keyword": "工厂 视觉质检 交付 验收",
+          "limit": 10
+        },
+        {
+          "platform": "reddit",
+          "label": "Reddit(行业讨论)",
+          "keyword": "\"manufacturing\" (\"machine vision\" OR \"AI quality control\") deployment",
+          "limit": 10
+        }
+      ],
+      "filters": {
+        "boost_terms": [
+          "案例",
+          "交付",
+          "验收",
+          "deployment",
+          "downtime"
+        ]
+      },
+      "max_new_items": 30,
+      "max_seen_recent": 12
+    }
+  },
+  "delivery": {}
+}

@@ -26,7 +26,7 @@ intel-curator --profile <curator-profile> --list-pending [--date YYYY-MM-DD]
 - 条目格式固定为：`- **关键词**：具体事实/做法（外部参考，来源：<日期与来源线索>）`；禁止编造数字，禁止半角 `$`（金额写 `USD` 或 `美元`）。
 
 ### Step 3：写入合并计划并执行（自动备份 + 幂等追加）
-将 JSON 计划写入 `plan_output_path`：
+将 JSON 计划写入 `plan_output_path`。可同时写入 Step 1 返回的 `pending_files`，仅归并本次阅读的简报。
 ```json
 {
   "weekly_summary": "本周 1–2 句核心结论",

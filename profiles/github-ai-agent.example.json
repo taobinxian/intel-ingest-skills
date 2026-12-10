@@ -1,0 +1,89 @@
+{
+  "name": "github-ai-agent",
+  "display_name": "GitHub AI Agent 热门与 Watchlist",
+  "timezone": "Asia/Shanghai",
+  "state_dir": "${INTEL_INGEST_HOME}/state/github-ai-agent",
+  "raw_dir": "${INTEL_INGEST_HOME}/raw/github-ai-agent",
+  "output_path_template": "${KB_ROOT}/00-收件区/{date}_GitHub-AI-Agent-情报.md",
+  "env_files": [
+    "${INTEL_INGEST_HOME}/.env"
+  ],
+  "adapters": {
+    "github_agent": {
+      "enabled": true,
+      "token_env": "GITHUB_TOKEN",
+      "days": 30,
+      "limit": 20,
+      "topic_terms": [
+        "ai-agent",
+        "ai-agents",
+        "agentic-ai",
+        "llm-agent",
+        "llm-agents",
+        "autonomous-agent",
+        "multi-agent"
+      ],
+      "keywords": [
+        "ai agent",
+        "ai agents",
+        "agentic",
+        "llm agent",
+        "llm agents",
+        "autonomous agent",
+        "multi-agent"
+      ],
+      "blacklist": [
+        "obra/superpowers",
+        "affaan-m/ECC",
+        "Significant-Gravitas/AutoGPT",
+        "NousResearch/hermes-agent",
+        "langgenius/dify",
+        "langchain-ai/langchain",
+        "firecrawl/firecrawl",
+        "Shubhamsaboo/awesome-llm-apps",
+        "google-gemini/gemini-cli",
+        "browser-use/browser-use"
+      ],
+      "watchlist": {
+        "tracking": [
+          {
+            "repo": "TauricResearch/TradingAgents",
+            "reason": "金融多 Agent 架构重点拆解对象：角色分工、辩论机制、风控与组合经理决策流值得持续跟踪。",
+            "focus": [
+              "LangGraph 编排",
+              "多 Agent debate",
+              "风险管理",
+              "LLM provider 扩展",
+              "金融幻觉修复"
+            ]
+          },
+          {
+            "repo": "ZhuLinsen/daily_stock_analysis",
+            "reason": "股票分析产品工程化参考对象：数据源、推送、WebUI、GitHub Actions 部署、Agent 问股模块值得持续跟踪。",
+            "focus": [
+              "数据源稳定性",
+              "通知/推送",
+              "WebUI/Desktop",
+              "Agent 模块",
+              "投研产品化"
+            ]
+          }
+        ],
+        "watching": [
+          {
+            "repo": "santifer/career-ops",
+            "reason": "垂直 Agent 产品范式观察对象：workflow/mode、外部数据抓取、本地 artifacts、人机协作边界值得观察。",
+            "focus": [
+              "垂直 workflow",
+              "modes/slash commands",
+              "ATS 抓取",
+              "PDF 生成",
+              "Human-in-the-loop"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "delivery": {}
+}
